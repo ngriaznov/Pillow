@@ -3682,10 +3682,15 @@ def _decompression_bomb_check(
         raise DecompressionBombError(msg)
 
     if not error_only and pixels > MAX_IMAGE_PIXELS:
-        warnings.warn(
+        # The message includes the image size, so with warnings.warn(), each
+        # distinct size would add a permanent entry to __warningregistry__
+        warnings.warn_explicit(
             f"Image size ({pixels} pixels) exceeds limit of {MAX_IMAGE_PIXELS} pixels, "
             "could be decompression bomb DOS attack.",
             DecompressionBombWarning,
+            __file__,
+            _decompression_bomb_check.__code__.co_firstlineno,
+            module=__name__,
         )
 
 

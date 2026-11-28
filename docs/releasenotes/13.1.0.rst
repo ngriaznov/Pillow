@@ -270,13 +270,19 @@ outline could extend outside it, drawing a larger rectangle than requested. The
 rectangle is now filled with the outline color instead. Wide outlines are also drawn
 faster.
 
-Identifying narrow QOI images
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Decompression bomb warnings
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The start of a QOI image 1 or 2 pixels wide can also look like a GIMP brush header.
-The GBR plugin checked the image size against :py:data:`PIL.Image.MAX_IMAGE_PIXELS`
-before it had finished validating the header, so these QOI images could raise
-``Image.DecompressionBombError`` instead of opening, or emit a spurious
-``Image.DecompressionBombWarning``. Other data that only partially matched a GBR
-header was affected in the same way. The size is now only checked once the header has
-been fully validated.
+Since the ``Image.DecompressionBombWarning`` message includes the image size, every
+image with a different size added a permanent entry to the warnings registry of
+``PIL.Image``, so memory use grew in long-running processes. The warning is now
+issued without using that registry. It is still shown and can be filtered as before,
+but with the default warning filter, it is now shown every time rather than once
+for each distinct size.
+
+The GIMP brush plugin also checked the image size against
+:py:data:`PIL.Image.MAX_IMAGE_PIXELS` before it had finished validating the header.
+As a result, other data that started like a GBR header, such as QOI images 1 or 2
+pixels wide, could raise ``Image.DecompressionBombError`` instead of opening, or emit
+a spurious warning. The size is now checked only once the header has been
+validated.

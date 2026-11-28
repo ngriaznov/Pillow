@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import warnings
+
 import pytest
 
 from PIL import Image
@@ -38,6 +40,22 @@ class TestDecompressionBomb:
         with pytest.warns(Image.DecompressionBombWarning):
             with Image.open(TEST_FILE):
                 pass
+
+    def test_warning_registry(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 100)
+
+        with warnings.catch_warnings(record=True) as record:
+            warnings.simplefilter("default")
+            for size in range(101, 151):
+                Image._decompression_bomb_check((size, 1))
+            Image._decompression_bomb_check((150, 1))
+
+            # Each distinct size should not be remembered by the warnings module
+            registry = getattr(Image, "__warningregistry__", {})
+            assert len([key for key in registry if key != "version"]) == 0
+
+        assert len(record) == 51
+        assert all(w.category is Image.DecompressionBombWarning for w in record)
 
     def test_exception(self, monkeypatch: pytest.MonkeyPatch) -> None:
         # Set limit to trigger exception on the test file
