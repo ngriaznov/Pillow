@@ -269,3 +269,14 @@ rectangle. Previously, if ``width`` was more than the size of the rectangle, the
 outline could extend outside it, drawing a larger rectangle than requested. The
 rectangle is now filled with the outline color instead. Wide outlines are also drawn
 faster.
+
+Identifying narrow QOI images
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The start of a QOI image 1 or 2 pixels wide can also look like a GIMP brush header.
+The GBR plugin checked the image size against :py:data:`PIL.Image.MAX_IMAGE_PIXELS`
+before it had finished validating the header, so these QOI images could raise
+``Image.DecompressionBombError`` instead of opening, or emit a spurious
+``Image.DecompressionBombWarning``. Other data that only partially matched a GBR
+header was affected in the same way. The size is now only checked once the header has
+been fully validated.

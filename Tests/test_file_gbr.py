@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import warnings
 from io import BytesIO
 
 import pytest
@@ -72,6 +73,38 @@ def test_unsupported_gimp_brush() -> None:
 def test_bad_magic_number() -> None:
     f = create_gbr_image({"version": 2}, magic_number=b"badm")
     with pytest.raises(SyntaxError, match="not a GIMP brush, bad magic number"):
+        GbrImagePlugin.GbrImageFile(f)
+
+
+@pytest.mark.parametrize("factor", (1, 2))
+@pytest.mark.parametrize(
+    "info, magic_number",
+    (
+        ({"color_depth": 2}, b""),
+        ({"version": 2, "header_size": 28}, b"badm"),
+    ),
+)
+def test_invalid_header_large_size(
+    factor: int, info: dict[str, int], magic_number: bytes
+) -> None:
+    # The size is not checked until the header is known to be valid
+    assert Image.MAX_IMAGE_PIXELS is not None
+    f = create_gbr_image(
+        {**info, "height": factor * Image.MAX_IMAGE_PIXELS + 1}, magic_number
+    )
+    with warnings.catch_warnings(action="error"):
+        with pytest.raises(Image.UnidentifiedImageError):
+            Image.open(f)
+
+
+def test_decompression_bomb() -> None:
+    assert Image.MAX_IMAGE_PIXELS is not None
+    f = create_gbr_image({"height": Image.MAX_IMAGE_PIXELS + 1})
+    with pytest.warns(Image.DecompressionBombWarning):
+        GbrImagePlugin.GbrImageFile(f)
+
+    f = create_gbr_image({"height": 2 * Image.MAX_IMAGE_PIXELS + 1})
+    with pytest.raises(Image.DecompressionBombError):
         GbrImagePlugin.GbrImageFile(f)
 
 

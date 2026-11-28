@@ -61,9 +61,6 @@ class GbrImageFile(ImageFile.ImageFile):
             raise SyntaxError(msg)
         self._size = width, height
 
-        # Image might not be small
-        Image._decompression_bomb_check(self.size)
-
         color_depth = i32(self.fp.read(4))
         if color_depth not in (1, 4):
             msg = f"Unsupported GIMP brush color depth: {color_depth}"
@@ -79,6 +76,9 @@ class GbrImageFile(ImageFile.ImageFile):
                 msg = "not a GIMP brush, bad magic number"
                 raise SyntaxError(msg)
             self.info["spacing"] = i32(self.fp.read(4))
+
+        # Image might not be small
+        Image._decompression_bomb_check(self.size)
 
         self.info["comment"] = ImageFile._safe_read(self.fp, comment_length)[:-1]
 

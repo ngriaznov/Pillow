@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import struct
+import warnings
 from io import BytesIO
 
 import pytest
 
 from PIL import Image, QoiImagePlugin, _binary
 
-from .helper import assert_image_equal_tofile, hopper
+from .helper import assert_image_equal, assert_image_equal_tofile, hopper
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -79,6 +80,19 @@ def test_op_run_updates_index(mode: str, run_length: int) -> None:
         assert im.mode == mode
         assert im.size == size
         assert im.get_flattened_data() == expected
+
+
+@pytest.mark.parametrize("height", (2, 3, 4, 8))
+def test_width_2(height: int) -> None:
+    # A width of 2 is also a valid GBR version
+    im = Image.new("RGB", (2, height), "#f00")
+    b = BytesIO()
+    im.save(b, "QOI")
+
+    with warnings.catch_warnings(action="error"):
+        with Image.open(b) as reloaded:
+            assert reloaded.format == "QOI"
+            assert_image_equal(reloaded, im)
 
 
 def test_save(tmp_path: Path) -> None:
